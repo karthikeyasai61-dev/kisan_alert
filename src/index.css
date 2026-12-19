@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+:root {
+  --color-forest: #176B45;
+  --color-primary: #2E8B57;
+  --color-light-green: #E8F5E9;
+  --color-bg: #F7F8F3;
+  --color-surface: #FFFFFF;
+  --color-text: #1F2937;
+  --color-muted: #64748B;
+  --color-warning: #F59E0B;
+  --color-danger: #DC2626;
+  --color-success: #16A34A;
+
+  /* Emil Kowalski animate skill easing tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* Language-Specific Typography System */
+html[lang="en"],
+html[lang="en"] body,
+html[lang="en"] input,
+html[lang="en"] select,
+html[lang="en"] textarea,
+html[lang="en"] button {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+html[lang="en"] h1,
+html[lang="en"] h2,
+html[lang="en"] h3,
+html[lang="en"] h4,
+html[lang="en"] h5,
+html[lang="en"] h6 {
+  font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+  font-weight: 700;
+}
+
+html[lang="te"] {
+  font-size: 18.5px;
+}
+
+html[lang="te"],
+html[lang="te"] body,
+html[lang="te"] h1,
+html[lang="te"] h2,
+html[lang="te"] h3,
+html[lang="te"] h4,
+html[lang="te"] h5,
+html[lang="te"] h6,
+html[lang="te"] input,
+html[lang="te"] select,
+html[lang="te"] textarea,
+html[lang="te"] button {
+  font-family: 'Mallanna', sans-serif;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+}
+
+html[lang="hi"],
+html[lang="hi"] body,
+html[lang="hi"] h1,
+html[lang="hi"] h2,
+html[lang="hi"] h3,
+html[lang="hi"] h4,
+html[lang="hi"] h5,
+html[lang="hi"] h6,
+html[lang="hi"] input,
+html[lang="hi"] select,
+html[lang="hi"] textarea,
+html[lang="hi"] button {
+  font-family: 'Tiro Devanagari Hindi', serif;
+  line-height: 1.65;
+}
+
+body {
+  overflow-x: hidden;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+button,
+a,
+[role="button"],
+select {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 2px;
+}
+
+.ka-transition {
+  transition-property: transform, opacity, background-color, border-color, color, box-shadow;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.ka-card {
+  border: 1px solid rgba(46, 139, 87, 0.38);
+  box-shadow:
+    0 16px 38px -8px rgba(23, 107, 69, 0.16),
+    0 6px 16px -4px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.9) inset,
+    0 0 18px rgba(46, 139, 87, 0.12);
+  transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .ka-card:hover {
+    border-color: rgba(23, 107, 69, 0.6);
+    box-shadow:
+      0 14px 36px -8px rgba(23, 107, 69, 0.18),
+      0 0 0 1px rgba(255, 255, 255, 0.95) inset,
+      0 0 22px rgba(46, 139, 87, 0.18);
+  }
+  .ka-card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -8px rgba(23, 107, 69, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
