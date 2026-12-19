@@ -1,0 +1,75 @@
+{
+  "skills": {
+    "animate": {
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "computedHash": "5aaabe90aed10d2d3b0863e55aa97771454848e14ec9b6963923332facb06f5f",
+      "skillPath": "skills/animate/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "banner-design": {
+      "commit": "c5ba382c024c4ed3a2d1afe72a7a3496067263f8",
+      "computedHash": "4b22f6f48afc6fcd72e6f3ae106a4dca11b33b88221efded1f5c62d8f9afb50d",
+      "skillPath": ".claude/skills/banner-design/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "brand": {
+      "commit": "c5ba382c024c4ed3a2d1afe72a7a3496067263f8",
+      "computedHash": "4df1fac303ec9c230819089b482615d1d7fd8358c7cc5078c64649a3ace29e22",
+      "skillPath": ".claude/skills/brand/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "design": {
+      "commit": "c5ba382c024c4ed3a2d1afe72a7a3496067263f8",
+      "computedHash": "8bab541f938be11a895cfcce95d09310608826f38ed584594b44e27b847d8eff",
+      "skillPath": ".claude/skills/design/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "design-system": {
+      "commit": "c5ba382c024c4ed3a2d1afe72a7a3496067263f8",
+      "computedHash": "c0e9d0ef4ece11ab01c03dd348f6faeef49dd1eaefa517d4a0fd91e493abced9",
+      "skillPath": ".claude/skills/design-system/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "design-taste-frontend": {
+      "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "slides": {
+      "commit": "c5ba382c024c4ed3a2d1afe72a7a3496067263f8",
+      "computedHash": "059825b15a508a5f1533ab646f968ffcbcdbb8eadd76c2d122151bfbcf19d287",
+      "skillPath": ".claude/skills/slides/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "ui-styling": {
+      "commit": "c5ba382c024c4ed3a2d1afe72a7a3496067263f8",
+      "computedHash": "350af38fe20aa46c8730831aade285b7e8061c949747bc1b9ee64d6e2162e611",
+      "skillPath": ".claude/skills/ui-styling/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "c5ba382c024c4ed3a2d1afe72a7a3496067263f8",
+      "computedHash": "ce5be8f67d4be2a977c880b20817f18adbb2fbcf362fac7428764c9cd95fd7dc",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
