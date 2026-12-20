@@ -209,6 +209,13 @@ export function GuidedTour({
           <SpeakButton text={`${title}. ${desc}`} />
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[36px] px-3 rounded-xl border border-slate-200 text-xs font-semibold text-[#64748B] hover:bg-slate-50 hover:text-[#1F2937]"
+            >
+              {ui.skip}
+            </button>
             {stepIdx > 0 && (
               <button
                 type="button"

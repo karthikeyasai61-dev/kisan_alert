@@ -47,6 +47,7 @@ const ONBOARDING_COPY = {
     s5Crops: 'Crops',
     acres: 'acres',
     back: 'Back',
+    skip: 'Skip',
     continue: 'Continue',
     complete: 'Complete Setup',
     saveFailed: 'Failed to save onboarding',
@@ -101,6 +102,7 @@ const ONBOARDING_COPY = {
     s5Crops: 'పంటలు',
     acres: 'ఎకరాలు',
     back: 'వెనుకకు',
+    skip: 'దాటవేయి',
     continue: 'తర్వాత',
     complete: 'సెటప్ పూర్తి చేయండి',
     saveFailed: 'వివరాలు సేవ్ చేయడంలో విఫలమైంది',
@@ -155,6 +157,7 @@ const ONBOARDING_COPY = {
     s5Crops: 'फसलें',
     acres: 'एकड़',
     back: 'पीछे',
+    skip: 'छोड़ें',
     continue: 'आगे बढ़ें',
     complete: 'सेटअप पूरा करें',
     saveFailed: 'ऑनबोर्डिंग सहेजने में विफल',
@@ -505,7 +508,13 @@ export function FarmerOnboarding() {
                 {copy.back}
               </button>
             ) : (
-              <div />
+              <button
+                type="button"
+                onClick={() => navigate('/farmer/dashboard')}
+                className="min-h-[44px] px-4 rounded-xl border border-slate-200 text-sm font-semibold text-[#64748B] hover:bg-slate-50"
+              >
+                {copy.skip}
+              </button>
             )}
 
             {step < 5 ? (
