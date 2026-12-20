@@ -307,8 +307,52 @@ export function MarketPage() {
   );
 }
 
+const HARVEST_LABELS = {
+  en: {
+    cropName: 'Crop Name',
+    yieldQtl: 'Estimated Yield (Quintals)',
+    currentPrice: 'Current Mandi Price (₹/qtl)',
+    expectedPrice: 'Expected Future Price (₹/qtl)',
+    harvestExp: 'Harvesting Expense (₹)',
+    transportExp: 'Transport Expense (₹)',
+    storageExp: 'Storage Expense (₹)',
+    altPrice: 'Alternate Market Price (₹/qtl)',
+    sellNow: 'Sell Immediately',
+    storeLater: 'Store & Sell Later',
+    saved: 'Scenario saved successfully.',
+  },
+  te: {
+    cropName: 'పంట పేరు',
+    yieldQtl: 'అంచనా దిగుబడి (క్వింటాళ్ళు)',
+    currentPrice: 'ప్రస్తుత మండి ధర (₹/క్వింటాల్)',
+    expectedPrice: 'భవిష్యత్ అంచనా ధర (₹/క్వింటాల్)',
+    harvestExp: 'కోత ఖర్చు (₹)',
+    transportExp: 'రవాణా ఖర్చు (₹)',
+    storageExp: 'నిల్వ ఖర్చు (₹)',
+    altPrice: 'ప్రత్యామ్నాయ మార్కెట్ ధర (₹/క్వింటాల్)',
+    sellNow: 'వెంటనే అమ్మండి',
+    storeLater: 'నిల్వ చేసి తర్వాత అమ్మండి',
+    saved: 'వివరాలు సేవ్ చేయబడ్డాయి.',
+  },
+  hi: {
+    cropName: 'फसल का नाम',
+    yieldQtl: 'अनुमानित उपज (क्विंटल)',
+    currentPrice: 'वर्तमान मंडी भाव (₹/क्विंटल)',
+    expectedPrice: 'अपेक्षित भविष्य भाव (₹/क्विंटल)',
+    harvestExp: 'कटाई खर्च (₹)',
+    transportExp: 'परिवहन खर्च (₹)',
+    storageExp: 'भंडारण खर्च (₹)',
+    altPrice: 'वैकल्पिक बाजार भाव (₹/क्विंटल)',
+    sellNow: 'तुरंत बेचें',
+    storeLater: 'संग्रह करें और बाद में बेचें',
+    saved: 'परिदृश्य सफलतापूर्वक सहेजा गया।',
+  },
+} as const;
+
 export function HarvestPlannerPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = (['en', 'te', 'hi'].includes(i18n.language) ? i18n.language : 'en') as 'en' | 'te' | 'hi';
+  const lbl = HARVEST_LABELS[lang];
   const [form, setForm] = useState({
     crop_name: 'Paddy (Rice)',
     land_area_acres: 3,
@@ -338,11 +382,11 @@ export function HarvestPlannerPage() {
     const netC = grossC - expC;
 
     return [
-      { key: 'A', name: 'Sell Immediately', revenue: grossA, expenses: baseExp, net_profit: netA },
-      { key: 'B', name: 'Store & Sell Later', revenue: grossB, expenses: expB, net_profit: netB },
+      { key: 'A', name: lbl.sellNow, revenue: grossA, expenses: baseExp, net_profit: netA },
+      { key: 'B', name: lbl.storeLater, revenue: grossB, expenses: expB, net_profit: netB },
       { key: 'C', name: form.alternate_market_name, revenue: grossC, expenses: Math.round(expC), net_profit: Math.round(netC) },
     ];
-  }, [form]);
+  }, [form, lbl.sellNow, lbl.storeLater]);
 
   const best = scenarios.reduce((a, b) => (b.net_profit > a.net_profit ? b : a), scenarios[0]);
 
@@ -354,24 +398,48 @@ export function HarvestPlannerPage() {
   return (
     <DashboardShell title={t('sidebar.harvestPlanner')}>
       <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 rounded-3xl bg-white border border-slate-200 p-6 space-y-3 h-fit">
+        <div className="lg:col-span-5 rounded-3xl bg-white border border-slate-200 p-6 space-y-4 h-fit">
           <h2 className="font-bold text-[#1F2937] flex items-center gap-2">
             <Calculator className="h-4 w-4 text-[#176B45]" /> {t('sidebar.harvestPlanner')}
           </h2>
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <input value={form.crop_name} onChange={(e) => setForm({ ...form, crop_name: e.target.value })} className="min-h-[40px] px-3 rounded-xl border border-slate-300" />
-            <input type="number" value={form.estimated_yield_quintals} onChange={(e) => setForm({ ...form, estimated_yield_quintals: Number(e.target.value) })} className="min-h-[40px] px-3 rounded-xl border border-slate-300" />
-            <input type="number" value={form.current_mandi_price} onChange={(e) => setForm({ ...form, current_mandi_price: Number(e.target.value) })} className="min-h-[40px] px-3 rounded-xl border border-slate-300" />
-            <input type="number" value={form.expected_selling_price} onChange={(e) => setForm({ ...form, expected_selling_price: Number(e.target.value) })} className="min-h-[40px] px-3 rounded-xl border border-slate-300" />
-            <input type="number" value={form.harvesting_expense} onChange={(e) => setForm({ ...form, harvesting_expense: Number(e.target.value) })} className="min-h-[40px] px-3 rounded-xl border border-slate-300" />
-            <input type="number" value={form.transport_expense} onChange={(e) => setForm({ ...form, transport_expense: Number(e.target.value) })} className="min-h-[40px] px-3 rounded-xl border border-slate-300" />
-            <input type="number" value={form.storage_expense} onChange={(e) => setForm({ ...form, storage_expense: Number(e.target.value) })} className="min-h-[40px] px-3 rounded-xl border border-slate-300" />
-            <input type="number" value={form.alternate_market_price} onChange={(e) => setForm({ ...form, alternate_market_price: Number(e.target.value) })} className="min-h-[40px] px-3 rounded-xl border border-slate-300" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label className="block text-xs font-semibold text-[#475569] mb-1">{lbl.cropName}</label>
+              <input value={form.crop_name} placeholder={lbl.cropName} onChange={(e) => setForm({ ...form, crop_name: e.target.value })} className="w-full min-h-[40px] px-3 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#475569] mb-1">{lbl.yieldQtl}</label>
+              <input type="number" value={form.estimated_yield_quintals} placeholder={lbl.yieldQtl} onChange={(e) => setForm({ ...form, estimated_yield_quintals: Number(e.target.value) })} className="w-full min-h-[40px] px-3 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#475569] mb-1">{lbl.currentPrice}</label>
+              <input type="number" value={form.current_mandi_price} placeholder={lbl.currentPrice} onChange={(e) => setForm({ ...form, current_mandi_price: Number(e.target.value) })} className="w-full min-h-[40px] px-3 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#475569] mb-1">{lbl.expectedPrice}</label>
+              <input type="number" value={form.expected_selling_price} placeholder={lbl.expectedPrice} onChange={(e) => setForm({ ...form, expected_selling_price: Number(e.target.value) })} className="w-full min-h-[40px] px-3 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#475569] mb-1">{lbl.harvestExp}</label>
+              <input type="number" value={form.harvesting_expense} placeholder={lbl.harvestExp} onChange={(e) => setForm({ ...form, harvesting_expense: Number(e.target.value) })} className="w-full min-h-[40px] px-3 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#475569] mb-1">{lbl.transportExp}</label>
+              <input type="number" value={form.transport_expense} placeholder={lbl.transportExp} onChange={(e) => setForm({ ...form, transport_expense: Number(e.target.value) })} className="w-full min-h-[40px] px-3 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#475569] mb-1">{lbl.storageExp}</label>
+              <input type="number" value={form.storage_expense} placeholder={lbl.storageExp} onChange={(e) => setForm({ ...form, storage_expense: Number(e.target.value) })} className="w-full min-h-[40px] px-3 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#475569] mb-1">{lbl.altPrice}</label>
+              <input type="number" value={form.alternate_market_price} placeholder={lbl.altPrice} onChange={(e) => setForm({ ...form, alternate_market_price: Number(e.target.value) })} className="w-full min-h-[40px] px-3 rounded-xl border border-slate-300" />
+            </div>
           </div>
           <button type="button" onClick={saveScenario} className="w-full min-h-[44px] rounded-xl bg-[#176B45] text-white text-sm font-semibold">
             {t('common.save')}
           </button>
-          {savedResult && <p className="text-xs text-[#16A34A] font-semibold">Saved.</p>}
+          {savedResult && <p className="text-xs text-[#16A34A] font-semibold">{lbl.saved}</p>}
         </div>
 
         <div className="lg:col-span-7 space-y-5">
