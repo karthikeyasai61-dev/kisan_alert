@@ -16,6 +16,9 @@ function initFirebase() {
   try {
     if (saJson) {
       const parsed = JSON.parse(saJson);
+      if (parsed.private_key) {
+        parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
+      }
       if (!getApps().length) {
         initializeApp({ credential: cert(parsed) });
       }
