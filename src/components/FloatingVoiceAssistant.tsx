@@ -428,6 +428,7 @@ export function FloatingVoiceAssistant() {
         </span>
         <button
           type="button"
+          data-tour="voice-assistant"
           onClick={handleFloatingClick}
           aria-label={listening ? 'Stop voice assistant microphone' : 'Open voice assistant and start microphone'}
           className={`relative h-16 w-16 rounded-full shadow-2xl transition-transform duration-200 hover:scale-110 focus:outline-none focus:ring-4 focus:ring-[#176B45]/40 ${

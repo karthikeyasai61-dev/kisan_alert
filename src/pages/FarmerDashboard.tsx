@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Bell,
   Calculator,
   Droplets,
+  HelpCircle,
   MapPin,
   Plus,
   ScanLine,
@@ -14,14 +15,17 @@ import {
 import { useTranslation } from 'react-i18next';
 import { DashboardShell } from '../components/DashboardShell';
 import { WeatherWidget } from '../components/WeatherWidget';
+import { GuidedTour } from '../components/GuidedTour';
 import { apiFetch } from '../lib/api';
 
 export function FarmerDashboard() {
   const { t, i18n } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showAddCrop, setShowAddCrop] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const [cropForm, setCropForm] = useState({
     crop_name: '',
     variety: '',
@@ -41,6 +45,25 @@ export function FarmerDashboard() {
   useEffect(() => {
     loadDashboard();
   }, [i18n.language]);
+
+  useEffect(() => {
+    if (loading || !data) return;
+    if (searchParams.get('tour') === '1' || localStorage.getItem('ka_tour_done') !== '1') {
+      setTourOpen(true);
+    }
+  }, [loading, data, searchParams]);
+
+  const closeTour = () => {
+    localStorage.setItem('ka_tour_done', '1');
+    setTourOpen(false);
+    if (searchParams.get('tour') === '1') {
+      searchParams.delete('tour');
+      setSearchParams(searchParams, { replace: true });
+    }
+  };
+
+  const replayGuideLabel =
+    i18n.language === 'te' ? 'గైడ్ చూడండి' : i18n.language === 'hi' ? 'गाइड देखें' : 'Replay Guide';
 
   const handleAddCrop = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,18 +139,30 @@ export function FarmerDashboard() {
                 </div>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddCrop((s) => !s)}
-              className="min-h-[44px] inline-flex items-center gap-2 px-5 rounded-xl bg-white text-[#176B45] text-sm font-bold hover:bg-emerald-50 ka-transition self-start sm:self-auto"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{t('dashboard.addCropBtn')}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setTourOpen(true)}
+                className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl bg-white/15 border border-white/25 text-white text-sm font-bold hover:bg-white/25 ka-transition"
+              >
+                <HelpCircle className="h-4 w-4" />
+                <span>{replayGuideLabel}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAddCrop((s) => !s)}
+                className="min-h-[44px] inline-flex items-center gap-2 px-5 rounded-xl bg-white text-[#176B45] text-sm font-bold hover:bg-emerald-50 ka-transition"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{t('dashboard.addCropBtn')}</span>
+              </button>
+            </div>
           </div>
 
           {/* 2. Weather Immediately Below Dashboard Heading (Map shown only in Weather page) */}
-          <WeatherWidget weather={data.weather} showMap={false} />
+          <div data-tour="weather">
+            <WeatherWidget weather={data.weather} showMap={false} />
+          </div>
 
           {/* Voice Agent Phone Helpline Banner for Non-Smartphone Users */}
           <div className="rounded-3xl bg-white ka-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -205,7 +240,7 @@ export function FarmerDashboard() {
           )}
 
           {/* 3. Active Crop Section (Equal-sized cards with exact crop image) */}
-          <section className="space-y-3">
+          <section data-tour="active-crop" className="space-y-3">
             <h3 className="text-base font-bold text-[#1F2937]">{t('dashboard.activeCropsTitle')}</h3>
             {data.crops?.length > 0 ? (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -266,7 +301,7 @@ export function FarmerDashboard() {
           </section>
 
           {/* 4. Quick Actions (Equal-sized grid) */}
-          <section className="space-y-3">
+          <section data-tour="quick-actions" className="space-y-3">
             <h3 className="text-base font-bold text-[#1F2937]">{t('dashboard.quickActions')}</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
               {quickActions.map((qa) => {
@@ -365,6 +400,7 @@ export function FarmerDashboard() {
           </div>
         </div>
       )}
+      <GuidedTour open={tourOpen} onClose={closeTour} />
     </DashboardShell>
   );
 }

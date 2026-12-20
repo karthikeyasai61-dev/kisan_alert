@@ -252,7 +252,7 @@ export function ProfilePage() {
     <DashboardShell title={t('profile.title')}>
       <div className="mb-4 flex justify-end">
         <Link
-          to="/farmer/onboarding"
+          to="/farmer/dashboard?tour=1"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#2E8B57]/35 bg-[#E8F5E9] text-[#176B45] text-xs font-bold hover:bg-emerald-100 ka-transition"
         >
           <RefreshCw className="h-3.5 w-3.5" />

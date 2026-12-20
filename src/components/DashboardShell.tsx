@@ -210,6 +210,7 @@ export function DashboardShell({
               <div className="relative">
                 <button
                   type="button"
+                  data-tour="notifications"
                   onClick={() => setBellOpen((o) => !o)}
                   className="relative min-h-[40px] min-w-[40px] px-2.5 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-[#1F2937] hover:bg-[#E8F5E9] hover:text-[#176B45] ka-transition"
                   aria-label={t('sidebar.notifications')}
