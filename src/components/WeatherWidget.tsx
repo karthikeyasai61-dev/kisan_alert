@@ -25,7 +25,7 @@ function WeatherConditionIcon({ kind }: { kind: string }) {
   );
 }
 
-export function WeatherWidget({ weather: initialWeather }: { weather: any }) {
+export function WeatherWidget({ weather: initialWeather, showMap = true }: { weather: any; showMap?: boolean }) {
   const { t, i18n } = useTranslation();
   const [weather, setWeather] = useState<any>(initialWeather);
   const [locating, setLocating] = useState(false);
@@ -163,7 +163,8 @@ export function WeatherWidget({ weather: initialWeather }: { weather: any }) {
         </div>
       </section>
 
-      {/* 2. Separate Large Location Map Card Below Weather Card */}
+      {/* 2. Separate Large Location Map Card Below Weather Card (Weather page only) */}
+      {showMap && (
       <section aria-label={t('dashboard.mapTitle')} className="rounded-3xl bg-white ka-card overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -194,6 +195,7 @@ export function WeatherWidget({ weather: initialWeather }: { weather: any }) {
           referrerPolicy="no-referrer-when-downgrade"
         />
       </section>
+      )}
     </div>
   );
 }

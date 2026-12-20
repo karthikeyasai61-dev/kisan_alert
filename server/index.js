@@ -10,6 +10,8 @@ import fs from 'fs';
 import path from 'path';
 
 import { db, getDbMode } from './db.js';
+import { getApps } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { seedFirestoreIfEmpty } from './seed.js';
 import {
   analyzeLeafBuffer,
@@ -200,16 +202,68 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+function normalizeMobile10(raw = '') {
+  const digits = String(raw).replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  if (digits.length === 10) return digits;
+  return '';
+}
+
+async function createFarmerDefaults(userObj, language = 'en') {
+  const now = new Date().toISOString();
+  const profObj = {
+    user_id: userObj.id,
+    state: 'Telangana',
+    district: 'Nalgonda',
+    village: '',
+    latitude: 16.8742,
+    longitude: 79.5665,
+    preferred_language: language,
+    total_land_acres: 2.0,
+    water_availability: 'moderate',
+    soil_type: 'loamy',
+    soil_ph: 6.7,
+  };
+  await db.collection('farmer_profiles').doc(userObj.id).set(profObj);
+  await syncToSarvamFarmersCollection(userObj, profObj, '');
+  await db.collection('notifications').add({
+    user_id: userObj.id,
+    category: 'weather',
+    severity: 'info',
+    title: 'Welcome to Kisan Alert',
+    message: 'Your farm profile is ready. Check local weather and add your active crop.',
+    title_te: 'కిసాన్ అలర్ట్‌కు స్వాగతం',
+    message_te: 'మీ ప్రొఫైల్ సిద్ధంగా ఉంది. స్థానిక వాతావరణం చూసి మీ ప్రస్తుత పంటను జోడించండి.',
+    title_hi: 'किसान अलर्ट में आपका स्वागत है',
+    message_hi: 'आपकी प्रोफ़ाइल तैयार है। स्थानीय मौसम देखें और अपनी सक्रिय फसल जोड़ें।',
+    reason: 'New farmer registration',
+    recommendation: 'Add your active crop on the Dashboard.',
+    is_read: false,
+    created_at: now,
+  });
+}
+
 // ==================== AUTH ====================
 app.post('/api/auth/register', async (req, res) => {
-  const { name, email, mobile = '', password, language = 'en', role = 'farmer' } = req.body || {};
-  if (!name || !email || !password) {
-    return res.status(400).json({ detail: 'Name, email, and password are required.' });
+  const { name, email = '', mobile = '', password, language = 'en', role = 'farmer' } = req.body || {};
+  const mob10 = normalizeMobile10(mobile);
+  if (!name || !password || (!mob10 && !email)) {
+    return res.status(400).json({ detail: 'Name, mobile number, and password are required.' });
   }
-  const normEmail = email.toLowerCase().trim();
-  const existing = await db.collection('users').where('email', '==', normEmail).limit(1).get();
-  if (!existing.empty) {
-    return res.status(409).json({ detail: 'An account with this email already exists.' });
+  if (mobile && !mob10) {
+    return res.status(400).json({ detail: 'Please enter a valid 10-digit Indian mobile number.' });
+  }
+  const normEmail = email ? email.toLowerCase().trim() : `farmer_${mob10}@kisanalert.in`;
+  const existingEmail = await db.collection('users').where('email', '==', normEmail).limit(1).get();
+  if (!existingEmail.empty) {
+    return res.status(409).json({ detail: 'An account with this email or mobile number already exists.' });
+  }
+  if (mob10) {
+    const allUsers = await db.collection('users').get();
+    const dupMob = allUsers.docs.find((d) => normalizeMobile10(d.data().mobile) === mob10);
+    if (dupMob) {
+      return res.status(409).json({ detail: 'An account with this mobile number already exists.' });
+    }
   }
 
   const assignedRole = ['farmer', 'officer'].includes(role) ? role : 'farmer';
@@ -221,7 +275,7 @@ app.post('/api/auth/register', async (req, res) => {
     farmer_code,
     name: name.trim(),
     email: normEmail,
-    mobile: mobile ? mobile.trim() : '',
+    mobile: mob10 ? `+91${mob10}` : '',
     password_hash: bcrypt.hashSync(password, 10),
     role: assignedRole,
     language,
@@ -232,36 +286,7 @@ app.post('/api/auth/register', async (req, res) => {
 
   await db.collection('users').doc(id).set(userObj);
   if (assignedRole === 'farmer') {
-    const profObj = {
-      user_id: id,
-      state: 'Telangana',
-      district: 'Nalgonda',
-      village: '',
-      latitude: 16.8742,
-      longitude: 79.5665,
-      preferred_language: language,
-      total_land_acres: 2.0,
-      water_availability: 'moderate',
-      soil_type: 'loamy',
-      soil_ph: 6.7,
-    };
-    await db.collection('farmer_profiles').doc(id).set(profObj);
-    await syncToSarvamFarmersCollection(userObj, profObj, '');
-    await db.collection('notifications').add({
-      user_id: id,
-      category: 'weather',
-      severity: 'info',
-      title: 'Welcome to Kisan Alert',
-      message: 'Your farm profile is ready. Check local weather and add your active crop.',
-      title_te: 'కిసాన్ అలర్ట్‌కు స్వాగతం',
-      message_te: 'మీ ప్రొఫైల్ సిద్ధంగా ఉంది. స్థానిక వాతావరణం చూసి మీ ప్రస్తుత పంటను జోడించండి.',
-      title_hi: 'किसान अलर्ट में आपका स्वागत है',
-      message_hi: 'आपकी प्रोफ़ाइल तैयार है। स्थानीय मौसम देखें और अपनी सक्रिय फसल जोड़ें।',
-      reason: 'New farmer registration',
-      recommendation: 'Add your active crop on the Dashboard.',
-      is_read: false,
-      created_at: now,
-    });
+    await createFarmerDefaults(userObj, language);
   }
 
   const access_token = jwt.sign({ sub: id, role: assignedRole, email: normEmail }, JWT_SECRET, { expiresIn: '24h' });
@@ -273,14 +298,17 @@ app.post('/api/auth/login', async (req, res) => {
   const { email, identifier, password } = req.body || {};
   const rawInput = String(identifier || email || '').trim();
   if (!rawInput || !password) {
-    return res.status(400).json({ detail: 'Email or 4-digit Farmer ID and password are required.' });
+    return res.status(400).json({ detail: 'Mobile number or 4-digit Unique ID and password are required.' });
   }
 
-  let snap;
+  let user = null;
+  const mob10 = normalizeMobile10(rawInput);
+
   if (/^\d{4}$/.test(rawInput)) {
-    snap = await db.collection('users').where('farmer_code', '==', rawInput).limit(1).get();
-    // If the 4-digit code belongs to a Sarvam-registered farmer in `farmers` collection, link without disturbing `farmers/{code}`
-    if (snap.empty) {
+    const snap = await db.collection('users').where('farmer_code', '==', rawInput).limit(1).get();
+    if (!snap.empty) {
+      user = { id: snap.docs[0].id, ...snap.docs[0].data() };
+    } else {
       const sarvamSnap = await db.collection('farmers').doc(rawInput).get();
       if (sarvamSnap.exists) {
         const sData = sarvamSnap.data();
@@ -330,20 +358,152 @@ app.post('/api/auth/login', async (req, res) => {
         return res.json({ access_token, token_type: 'bearer', user: serializeUser(linkedUser) });
       }
     }
+  } else if (mob10) {
+    const allUsers = await db.collection('users').get();
+    const matchedDoc = allUsers.docs.find((d) => normalizeMobile10(d.data().mobile) === mob10);
+    if (matchedDoc) {
+      user = { id: matchedDoc.id, ...matchedDoc.data() };
+    }
   } else {
-    snap = await db.collection('users').where('email', '==', rawInput.toLowerCase()).limit(1).get();
+    const snap = await db.collection('users').where('email', '==', rawInput.toLowerCase()).limit(1).get();
+    if (!snap.empty) {
+      user = { id: snap.docs[0].id, ...snap.docs[0].data() };
+    }
   }
 
-  if (snap.empty) {
-    return res.status(401).json({ detail: 'Invalid email / 4-digit Farmer ID or password.' });
+  if (!user) {
+    return res.status(401).json({ detail: 'Invalid mobile number / 4-digit Unique ID or password.' });
   }
-  const user = { id: snap.docs[0].id, ...snap.docs[0].data() };
   if (!bcrypt.compareSync(password, user.password_hash)) {
-    return res.status(401).json({ detail: 'Invalid email / 4-digit Farmer ID or password.' });
+    return res.status(401).json({ detail: 'Invalid mobile number / 4-digit Unique ID or password.' });
   }
   user.farmer_code = await ensureFarmerCode(user.id, user);
   const access_token = jwt.sign({ sub: user.id, role: user.role, email: user.email }, JWT_SECRET, { expiresIn: '24h' });
   await logAudit({ action: 'USER_LOGIN', resource: '/api/auth/login', user_id: user.id, user_role: user.role });
+  res.json({ access_token, token_type: 'bearer', user: serializeUser(user) });
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  const { idToken, language = 'en' } = req.body || {};
+  if (!idToken) {
+    return res.status(400).json({ detail: 'Google ID token is required.' });
+  }
+  let decoded = null;
+  try {
+    if (getApps().length) {
+      decoded = await getAuth().verifyIdToken(idToken);
+    } else {
+      const payload = JSON.parse(Buffer.from(String(idToken).split('.')[1] || '', 'base64url').toString('utf8'));
+      if (payload?.email) decoded = payload;
+    }
+  } catch (err) {
+    return res.status(401).json({ detail: 'Google token verification failed.' });
+  }
+  if (!decoded?.email) {
+    return res.status(401).json({ detail: 'Could not read Google account email.' });
+  }
+  const normEmail = decoded.email.toLowerCase().trim();
+  const existing = await db.collection('users').where('email', '==', normEmail).limit(1).get();
+  let user;
+  if (!existing.empty) {
+    user = { id: existing.docs[0].id, ...existing.docs[0].data() };
+    user.farmer_code = await ensureFarmerCode(user.id, user);
+  } else {
+    const id = crypto.randomUUID();
+    const farmer_code = await generateUnique4DigitCode();
+    const now = new Date().toISOString();
+    user = {
+      id,
+      farmer_code,
+      name: decoded.name || normEmail.split('@')[0],
+      email: normEmail,
+      mobile: '',
+      password_hash: bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10),
+      role: 'farmer',
+      language,
+      is_active: true,
+      onboarding_completed: false,
+      auth_provider: 'google',
+      created_at: now,
+    };
+    await db.collection('users').doc(id).set(user);
+    await createFarmerDefaults(user, language);
+  }
+  const access_token = jwt.sign({ sub: user.id, role: user.role, email: user.email }, JWT_SECRET, { expiresIn: '24h' });
+  await logAudit({ action: 'GOOGLE_LOGIN', resource: '/api/auth/google', user_id: user.id, user_role: user.role });
+  res.json({ access_token, token_type: 'bearer', user: serializeUser(user) });
+});
+
+app.post('/api/auth/otp/send', async (req, res) => {
+  const mob10 = normalizeMobile10(req.body?.mobile);
+  if (!mob10) {
+    return res.status(400).json({ detail: 'Please enter a valid 10-digit Indian mobile number.' });
+  }
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  const expiresAt = Date.now() + 5 * 60 * 1000;
+  await db.collection('otp_codes').doc(mob10).set({
+    mobile: `+91${mob10}`,
+    otp,
+    expires_at: expiresAt,
+    created_at: new Date().toISOString(),
+  });
+  res.json({
+    ok: true,
+    mobile: `+91${mob10}`,
+    demo_otp: otp,
+    expires_in_sec: 300,
+  });
+});
+
+app.post('/api/auth/otp/verify', async (req, res) => {
+  const mob10 = normalizeMobile10(req.body?.mobile);
+  const otp = String(req.body?.otp || '').trim();
+  const language = ['en', 'te', 'hi'].includes(req.body?.language) ? req.body.language : 'en';
+  const nameInput = String(req.body?.name || '').trim();
+  if (!mob10 || !/^\d{6}$/.test(otp)) {
+    return res.status(400).json({ detail: 'Valid 10-digit mobile number and 6-digit OTP are required.' });
+  }
+  const otpSnap = await db.collection('otp_codes').doc(mob10).get();
+  if (!otpSnap.exists) {
+    return res.status(400).json({ detail: 'No OTP found for this mobile number. Please request a new OTP.' });
+  }
+  const otpData = otpSnap.data();
+  if (Date.now() > Number(otpData.expires_at || 0)) {
+    return res.status(400).json({ detail: 'OTP expired. Please request a new OTP.' });
+  }
+  if (otpData.otp !== otp) {
+    return res.status(401).json({ detail: 'Incorrect OTP. Please try again.' });
+  }
+
+  const allUsers = await db.collection('users').get();
+  const matchedDoc = allUsers.docs.find((d) => normalizeMobile10(d.data().mobile) === mob10);
+  let user;
+  if (matchedDoc) {
+    user = { id: matchedDoc.id, ...matchedDoc.data() };
+    user.farmer_code = await ensureFarmerCode(user.id, user);
+  } else {
+    const id = crypto.randomUUID();
+    const farmer_code = await generateUnique4DigitCode();
+    const now = new Date().toISOString();
+    user = {
+      id,
+      farmer_code,
+      name: nameInput || `Farmer ${farmer_code}`,
+      email: `farmer_${mob10}@kisanalert.in`,
+      mobile: `+91${mob10}`,
+      password_hash: bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10),
+      role: 'farmer',
+      language,
+      is_active: true,
+      onboarding_completed: false,
+      auth_provider: 'otp',
+      created_at: now,
+    };
+    await db.collection('users').doc(id).set(user);
+    await createFarmerDefaults(user, language);
+  }
+  const access_token = jwt.sign({ sub: user.id, role: user.role, email: user.email }, JWT_SECRET, { expiresIn: '24h' });
+  await logAudit({ action: 'OTP_LOGIN', resource: '/api/auth/otp/verify', user_id: user.id, user_role: user.role });
   res.json({ access_token, token_type: 'bearer', user: serializeUser(user) });
 });
 

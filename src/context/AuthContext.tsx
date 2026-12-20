@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { apiFetch, getAuthToken, setAuthToken } from '../lib/api';
 import { setAppLanguage } from '../i18n';
+import { signInWithGooglePopup } from '../lib/firebaseClient';
 
 export interface UserInfo {
   id: string | number;
@@ -18,11 +19,14 @@ interface AuthContextValue {
   user: UserInfo | null;
   farmerProfile: any | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<UserInfo>;
+  login: (identifier: string, password: string) => Promise<UserInfo>;
+  loginWithGoogle: (language?: 'en' | 'te' | 'hi') => Promise<UserInfo>;
+  sendOtp: (mobile: string) => Promise<{ ok: boolean; mobile: string; demo_otp?: string; expires_in_sec: number }>;
+  verifyOtp: (payload: { mobile: string; otp: string; name?: string; language?: 'en' | 'te' | 'hi' }) => Promise<UserInfo>;
   register: (payload: {
     name: string;
-    email: string;
-    mobile?: string;
+    email?: string;
+    mobile: string;
     password: string;
     language: 'en' | 'te' | 'hi';
     role: 'farmer' | 'officer';
@@ -67,10 +71,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshMe();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (identifier: string, password: string) => {
     const data = await apiFetch<{ access_token: string; user: UserInfo }>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ identifier, password }),
+    });
+    setAuthToken(data.access_token);
+    setUser(data.user);
+    if (data.user.language) {
+      setAppLanguage(data.user.language);
+    }
+    await refreshMe();
+    return data.user;
+  };
+
+  const loginWithGoogle = async (language: 'en' | 'te' | 'hi' = 'en') => {
+    const idToken = await signInWithGooglePopup();
+    const data = await apiFetch<{ access_token: string; user: UserInfo }>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ idToken, language }),
+    });
+    setAuthToken(data.access_token);
+    setUser(data.user);
+    if (data.user.language) {
+      setAppLanguage(data.user.language);
+    }
+    await refreshMe();
+    return data.user;
+  };
+
+  const sendOtp = async (mobile: string) => {
+    return apiFetch<{ ok: boolean; mobile: string; demo_otp?: string; expires_in_sec: number }>('/auth/otp/send', {
+      method: 'POST',
+      body: JSON.stringify({ mobile }),
+    });
+  };
+
+  const verifyOtp = async (payload: { mobile: string; otp: string; name?: string; language?: 'en' | 'te' | 'hi' }) => {
+    const data = await apiFetch<{ access_token: string; user: UserInfo }>('/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
     setAuthToken(data.access_token);
     setUser(data.user);
@@ -83,8 +123,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = async (payload: {
     name: string;
-    email: string;
-    mobile?: string;
+    email?: string;
+    mobile: string;
     password: string;
     language: 'en' | 'te' | 'hi';
     role: 'farmer' | 'officer';
@@ -125,7 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, farmerProfile, loading, login, register, enterDemo, logout, refreshMe }}>
+    <AuthContext.Provider value={{ user, farmerProfile, loading, login, loginWithGoogle, sendOtp, verifyOtp, register, enterDemo, logout, refreshMe }}>
       {children}
     </AuthContext.Provider>
   );

@@ -126,8 +126,8 @@ export function FarmerDashboard() {
             </button>
           </div>
 
-          {/* 2. Weather Immediately Below Dashboard Heading (Replacing My Farm) */}
-          <WeatherWidget weather={data.weather} />
+          {/* 2. Weather Immediately Below Dashboard Heading (Map shown only in Weather page) */}
+          <WeatherWidget weather={data.weather} showMap={false} />
 
           {/* Voice Agent Phone Helpline Banner for Non-Smartphone Users */}
           <div className="rounded-3xl bg-white ka-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

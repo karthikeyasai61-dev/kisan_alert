@@ -1,14 +1,186 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Loader2, MapPin } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import { setAppLanguage } from '../i18n';
 import { BrandLogo } from '../components/BrandLogo';
+import { LanguageSelector } from '../components/LanguageSelector';
 import { AuthVideoBackground } from '../components/AuthVideoBackground';
+
+const ONBOARDING_COPY = {
+  en: {
+    stepOf: (s: number) => `Step ${s} of 5`,
+    farmerId: 'Your 4-Digit Unique ID',
+    s1Title: '1. Farmer Identity & Language',
+    fullName: 'Full Name',
+    mobileMandatory: 'Mobile Number (Required)',
+    mobilePh: '9876543210',
+    mobileInvalid: 'Please enter a valid 10-digit Indian mobile number.',
+    prefLang: 'Preferred Language',
+    s2Title: '2. Automatic Farm Location',
+    s2Desc: 'Kisan Alert automatically detects your location using your device GPS permission — no manual address entry needed.',
+    gpsDetecting: 'Requesting location permission and detecting your area...',
+    gpsSuccess: 'Location Detected Automatically',
+    gpsCoords: 'GPS Coordinates',
+    gpsPrompt: 'Click below to grant location permission so we can tailor local weather and mandi alerts.',
+    gpsRefresh: 'Refresh GPS Location',
+    gpsAllow: 'Allow Location Permission',
+    gpsUnsupported: 'Location services are not supported by this browser.',
+    gpsDenied: 'Please allow location permission in your browser to continue.',
+    s3Title: '3. Land & Soil Details',
+    landArea: 'Total Land Area (Acres)',
+    soilType: 'Soil Type',
+    soilPh: 'Soil pH (Optional)',
+    s4Title: '4. Water Availability & Current Crops',
+    waterAvail: 'Water Availability',
+    currentCrops: 'Current Crops (comma separated)',
+    sowingDate: 'Sowing Date',
+    s5Title: '5. Ready to Launch Your Farm Dashboard',
+    s5Summary: 'Summary',
+    s5Name: 'Name',
+    s5Mobile: 'Mobile',
+    s5Loc: 'Location',
+    s5Soil: 'Soil',
+    s5Land: 'Land',
+    s5Crops: 'Crops',
+    acres: 'acres',
+    back: 'Back',
+    continue: 'Continue',
+    complete: 'Complete Setup',
+    saveFailed: 'Failed to save onboarding',
+    soils: {
+      loamy: 'Loamy',
+      clay: 'Clay',
+      black: 'Black Cotton',
+      red: 'Red Soil',
+      sandy: 'Sandy',
+      alluvial: 'Alluvial',
+    },
+    waters: {
+      abundant: 'Abundant (Canal / Borewell)',
+      moderate: 'Moderate (Seasonal)',
+      limited: 'Limited (Rainfed)',
+    },
+  },
+  te: {
+    stepOf: (s: number) => `దశ ${s} / 5`,
+    farmerId: 'మీ 4-అంకెల ప్రత్యేక ID',
+    s1Title: '1. రైతు వివరాలు & భాష',
+    fullName: 'పూర్తి పేరు',
+    mobileMandatory: 'మొబైల్ నంబర్ (తప్పనిసరి)',
+    mobilePh: '9876543210',
+    mobileInvalid: 'దయచేసి సరైన 10-అంకెల మొబైల్ నంబర్ నమోదు చేయండి.',
+    prefLang: 'ఇష్టమైన భాష',
+    s2Title: '2. ఆటోమేటిక్ పొలం లొకేషన్',
+    s2Desc: 'కిసాన్ అలర్ట్ మీ పరికరం GPS అనుమతితో మీ ప్రాంతాన్ని ఆటోమేటిక్‌గా గుర్తిస్తుంది.',
+    gpsDetecting: 'లొకేషన్ అనుమతి తీసుకుని మీ ప్రాంతాన్ని గుర్తిస్తోంది...',
+    gpsSuccess: 'లొకేషన్ ఆటోమేటిక్‌గా గుర్తించబడింది',
+    gpsCoords: 'GPS అక్షాంశ రేఖాంశాలు',
+    gpsPrompt: 'మీ ప్రాంత వాతావరణం మరియు మండి ధరల కోసం కింది బటన్ నొక్కి GPS అనుమతి ఇవ్వండి.',
+    gpsRefresh: 'GPS లొకేషన్ మళ్ళీ గుర్తించండి',
+    gpsAllow: 'లొకేషన్ అనుమతి ఇవ్వండి',
+    gpsUnsupported: 'ఈ బ్రౌజర్‌లో లొకేషన్ సపోర్ట్ లేదు.',
+    gpsDenied: 'కొనసాగించడానికి దయచేసి లొకేషన్ అనుమతి ఇవ్వండి.',
+    s3Title: '3. భూమి & నేల వివరాలు',
+    landArea: 'మొత్తం భూమి విస్తీర్ణం (ఎకరాలు)',
+    soilType: 'నేల రకం',
+    soilPh: 'నేల pH (ఐచ్ఛికం)',
+    s4Title: '4. నీటి వసతి & ప్రస్తుత పంటలు',
+    waterAvail: 'నీటి లభ్యత',
+    currentCrops: 'ప్రస్తుత పంటలు',
+    sowingDate: 'విత్తిన తేదీ',
+    s5Title: '5. మీ ఫార్మ్ డ్యాష్‌బోర్డ్ సిద్ధంగా ఉంది',
+    s5Summary: 'సారాంశం',
+    s5Name: 'పేరు',
+    s5Mobile: 'మొబైల్',
+    s5Loc: 'ప్రాంతం',
+    s5Soil: 'నేల',
+    s5Land: 'భూమి',
+    s5Crops: 'పంటలు',
+    acres: 'ఎకరాలు',
+    back: 'వెనుకకు',
+    continue: 'తర్వాత',
+    complete: 'సెటప్ పూర్తి చేయండి',
+    saveFailed: 'వివరాలు సేవ్ చేయడంలో విఫలమైంది',
+    soils: {
+      loamy: 'ఒండ్రు నేల',
+      clay: 'బంకమట్టి నేల',
+      black: 'నల్లరేగడి నేల',
+      red: 'ఎర్ర నేల',
+      sandy: 'ఇసుక నేల',
+      alluvial: 'సారవంతమైన ఒండ్రు నేల',
+    },
+    waters: {
+      abundant: 'సమృద్ధిగా (కాలువ / బోరు)',
+      moderate: 'మధ్యస్థంగా (సీజనల్)',
+      limited: 'తక్కువగా (వర్షాధారం)',
+    },
+  },
+  hi: {
+    stepOf: (s: number) => `चरण ${s} / 5`,
+    farmerId: 'आपका 4-अंकीय विशिष्ट ID',
+    s1Title: '1. किसान पहचान और भाषा',
+    fullName: 'पूरा नाम',
+    mobileMandatory: 'मोबाइल नंबर (अनिवार्य)',
+    mobilePh: '9876543210',
+    mobileInvalid: 'कृपया सही 10-अंकीय मोबाइल नंबर दर्ज करें।',
+    prefLang: 'पसंदीदा भाषा',
+    s2Title: '2. स्वचालित खेत स्थान',
+    s2Desc: 'किसान अलर्ट आपके डिवाइस की GPS अनुमति से आपका स्थान स्वतः पहचान लेता है।',
+    gpsDetecting: 'स्थान अनुमति लेकर आपका क्षेत्र पहचाना जा रहा है...',
+    gpsSuccess: 'स्थान स्वतः पहचाना गया',
+    gpsCoords: 'GPS निर्देशांक',
+    gpsPrompt: 'स्थानीय मौसम और मंडी अलर्ट पाने के लिए नीचे क्लिक करके GPS अनुमति दें।',
+    gpsRefresh: 'GPS स्थान रीफ्रेश करें',
+    gpsAllow: 'स्थान अनुमति दें',
+    gpsUnsupported: 'इस ब्राउज़र में लोकेशन सेवा उपलब्ध नहीं है।',
+    gpsDenied: 'आगे बढ़ने के लिए कृपया ब्राउज़र में लोकेशन अनुमति दें।',
+    s3Title: '3. भूमि और मिट्टी का विवरण',
+    landArea: 'कुल भूमि क्षेत्र (एकड़)',
+    soilType: 'मिट्टी का प्रकार',
+    soilPh: 'मिट्टी का pH (वैकल्पिक)',
+    s4Title: '4. पानी की उपलब्धता और वर्तमान फसलें',
+    waterAvail: 'पानी की उपलब्धता',
+    currentCrops: 'वर्तमान फसलें',
+    sowingDate: 'बुवाई की तारीख',
+    s5Title: '5. आपका फार्म डैशबोर्ड तैयार है',
+    s5Summary: 'सारांश',
+    s5Name: 'नाम',
+    s5Mobile: 'मोबाइल',
+    s5Loc: 'स्थान',
+    s5Soil: 'मिट्टी',
+    s5Land: 'भूमि',
+    s5Crops: 'फसलें',
+    acres: 'एकड़',
+    back: 'पीछे',
+    continue: 'आगे बढ़ें',
+    complete: 'सेटअप पूरा करें',
+    saveFailed: 'ऑनबोर्डिंग सहेजने में विफल',
+    soils: {
+      loamy: 'दोमट मिट्टी',
+      clay: 'चिकनी मिट्टी',
+      black: 'काली कपास मिट्टी',
+      red: 'लाल मिट्टी',
+      sandy: 'बलुई मिट्टी',
+      alluvial: 'जलोढ़ मिट्टी',
+    },
+    waters: {
+      abundant: 'प्रचुर (नहर / बोरवेल)',
+      moderate: 'मध्यम (मौसमी)',
+      limited: 'सीमित (वर्षा आधारित)',
+    },
+  },
+} as const;
 
 export function FarmerOnboarding() {
   const { user, refreshMe } = useAuth();
+  const { i18n } = useTranslation();
+  const lang = (['en', 'te', 'hi'].includes(i18n.language) ? i18n.language : 'en') as 'en' | 'te' | 'hi';
+  const copy = ONBOARDING_COPY[lang];
   const navigate = useNavigate();
+
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -18,7 +190,7 @@ export function FarmerOnboarding() {
   const [form, setForm] = useState({
     name: user?.name || '',
     mobile: user?.mobile || '',
-    preferred_language: (user?.language || 'en') as 'en' | 'te' | 'hi',
+    preferred_language: lang,
     state: '',
     district: '',
     village: '',
@@ -28,14 +200,18 @@ export function FarmerOnboarding() {
     soil_type: 'loamy',
     soil_ph: 6.7,
     water_availability: 'moderate',
-    current_crops: 'Paddy (Rice)',
+    current_crops: lang === 'te' ? 'వరి' : lang === 'hi' ? 'धान' : 'Paddy',
     sowing_date: new Date().toISOString().slice(0, 10),
   });
+
+  useEffect(() => {
+    setForm((prev) => ({ ...prev, preferred_language: lang }));
+  }, [lang]);
 
   const detectGPS = () => {
     if (!navigator.geolocation) {
       setLocStatus('denied');
-      setError('Location services are not supported by this browser.');
+      setError(copy.gpsUnsupported);
       return;
     }
     setLocating(true);
@@ -44,8 +220,8 @@ export function FarmerOnboarding() {
       async (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(4));
         const lon = Number(pos.coords.longitude.toFixed(4));
-        let state = 'Detected Region';
-        let district = 'Local District';
+        let state = 'Telangana';
+        let district = 'Nalgonda';
         let village = '';
         try {
           const resp = await fetch(
@@ -75,7 +251,7 @@ export function FarmerOnboarding() {
       () => {
         setLocStatus('denied');
         setLocating(false);
-        setError('Please allow location permission in your browser to continue.');
+        setError(copy.gpsDenied);
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -87,6 +263,19 @@ export function FarmerOnboarding() {
     }
   }, [step]);
 
+  const handleNext = () => {
+    setError('');
+    if (step === 1) {
+      const digits = form.mobile.replace(/\D/g, '');
+      const valid10 = digits.length === 10 || (digits.length === 12 && digits.startsWith('91'));
+      if (!valid10) {
+        setError(copy.mobileInvalid);
+        return;
+      }
+    }
+    setStep((s) => s + 1);
+  };
+
   const handleFinish = async () => {
     setSaving(true);
     setError('');
@@ -95,13 +284,14 @@ export function FarmerOnboarding() {
         method: 'POST',
         body: JSON.stringify({
           ...form,
+          preferred_language: lang,
           current_crops: form.current_crops.split(',').map((s) => s.trim()).filter(Boolean),
         }),
       });
       await refreshMe();
       navigate('/farmer/dashboard');
     } catch (err: any) {
-      setError(err.message || 'Failed to save onboarding');
+      setError(err.message || copy.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -111,14 +301,24 @@ export function FarmerOnboarding() {
     <div className="relative min-h-screen py-10 px-4">
       <AuthVideoBackground />
       <div className="relative z-10 max-w-xl mx-auto space-y-6">
-        <div className="flex items-center justify-between bg-white/90 backdrop-blur-md rounded-2xl px-4 py-2.5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white/90 backdrop-blur-md rounded-2xl px-4 py-2.5 shadow-sm">
           <BrandLogo />
-          <span className="text-xs font-semibold text-[#176B45] bg-[#E8F5E9] px-3 py-1.5 rounded-full">
-            Step {step} of 5
-          </span>
+          <div className="flex items-center gap-2">
+            <LanguageSelector />
+            <span className="text-xs font-semibold text-[#176B45] bg-[#E8F5E9] px-3 py-1.5 rounded-full">
+              {copy.stepOf(step)}
+            </span>
+          </div>
         </div>
 
         <div className="bg-white/95 backdrop-blur-md rounded-3xl ka-card p-6 sm:p-8 space-y-6">
+          {user?.farmer_code && (
+            <div className="rounded-2xl bg-[#E8F5E9] border border-[#2E8B57]/30 px-4 py-2.5 flex items-center justify-between">
+              <span className="text-xs font-bold text-[#176B45]">{copy.farmerId}:</span>
+              <span className="text-base font-extrabold tracking-widest text-[#176B45]">#{user.farmer_code}</span>
+            </div>
+          )}
+
           <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
             <div
               className="h-full bg-[#176B45] transition-all duration-300"
@@ -130,9 +330,9 @@ export function FarmerOnboarding() {
 
           {step === 1 && (
             <div className="space-y-4">
-              <h1 className="text-xl font-bold">1. Farmer Identity & Language</h1>
+              <h1 className="text-xl font-bold">{copy.s1Title}</h1>
               <div>
-                <label className="block text-sm font-medium mb-1">Full Name</label>
+                <label className="block text-sm font-medium mb-1">{copy.fullName}</label>
                 <input
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -140,24 +340,30 @@ export function FarmerOnboarding() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Mobile Number</label>
+                <label className="block text-sm font-medium mb-1">{copy.mobileMandatory}</label>
                 <input
+                  type="tel"
+                  required
                   value={form.mobile}
                   onChange={(e) => setForm({ ...form, mobile: e.target.value })}
-                  placeholder="+919876543210"
+                  placeholder={copy.mobilePh}
                   className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Preferred Language</label>
+                <label className="block text-sm font-medium mb-1">{copy.prefLang}</label>
                 <select
-                  value={form.preferred_language}
-                  onChange={(e) => setForm({ ...form, preferred_language: e.target.value as 'en' | 'te' | 'hi' })}
+                  value={lang}
+                  onChange={(e) => {
+                    const next = e.target.value as 'en' | 'te' | 'hi';
+                    setAppLanguage(next);
+                    setForm({ ...form, preferred_language: next });
+                  }}
                   className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 text-sm bg-white"
                 >
                   <option value="en">English</option>
-                  <option value="te">తెలుగు (Telugu)</option>
-                  <option value="hi">हिंदी (Hindi)</option>
+                  <option value="te">తెలుగు</option>
+                  <option value="hi">हिंदी</option>
                 </select>
               </div>
             </div>
@@ -165,33 +371,29 @@ export function FarmerOnboarding() {
 
           {step === 2 && (
             <div className="space-y-4">
-              <h1 className="text-xl font-bold">2. Automatic Farm Location</h1>
-              <p className="text-sm text-[#64748B]">
-                Kisan Alert automatically detects your location using your device GPS permission — no manual address entry needed.
-              </p>
+              <h1 className="text-xl font-bold">{copy.s2Title}</h1>
+              <p className="text-sm text-[#64748B]">{copy.s2Desc}</p>
 
               <div className="rounded-2xl bg-[#F7F8F3] border border-slate-200 p-5 space-y-3">
                 {locating ? (
                   <div className="flex items-center gap-2.5 text-sm font-semibold text-[#176B45]">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Requesting location permission and detecting your area...</span>
+                    <span>{copy.gpsDetecting}</span>
                   </div>
                 ) : locStatus === 'granted' ? (
                   <div className="space-y-1 text-sm">
                     <p className="font-bold text-[#176B45] flex items-center gap-1.5">
-                      <Check className="h-4 w-4" /> Location Detected Automatically
+                      <Check className="h-4 w-4" /> {copy.gpsSuccess}
                     </p>
                     <p className="text-[#1F2937]">
                       {form.village ? `${form.village}, ` : ''}{form.district}, {form.state}
                     </p>
                     <p className="text-xs text-[#64748B]">
-                      GPS Coordinates: {form.latitude}, {form.longitude}
+                      {copy.gpsCoords}: {form.latitude}, {form.longitude}
                     </p>
                   </div>
                 ) : (
-                  <p className="text-sm text-[#64748B]">
-                    Click below to grant location permission so we can tailor local weather and mandi alerts.
-                  </p>
+                  <p className="text-sm text-[#64748B]">{copy.gpsPrompt}</p>
                 )}
 
                 <button
@@ -201,7 +403,7 @@ export function FarmerOnboarding() {
                   className="min-h-[42px] inline-flex items-center gap-2 px-4 rounded-xl bg-[#176B45] text-white text-sm font-semibold"
                 >
                   <MapPin className="h-4 w-4" />
-                  <span>{locStatus === 'granted' ? 'Refresh GPS Location' : 'Allow Location Permission'}</span>
+                  <span>{locStatus === 'granted' ? copy.gpsRefresh : copy.gpsAllow}</span>
                 </button>
               </div>
             </div>
@@ -209,9 +411,9 @@ export function FarmerOnboarding() {
 
           {step === 3 && (
             <div className="space-y-4">
-              <h1 className="text-xl font-bold">3. Land & Soil Details</h1>
+              <h1 className="text-xl font-bold">{copy.s3Title}</h1>
               <div>
-                <label className="block text-sm font-medium mb-1">Total Land Area (Acres)</label>
+                <label className="block text-sm font-medium mb-1">{copy.landArea}</label>
                 <input
                   type="number"
                   step="0.1"
@@ -220,63 +422,56 @@ export function FarmerOnboarding() {
                   className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium mb-1">Soil Type</label>
-                  <select
-                    value={form.soil_type}
-                    onChange={(e) => setForm({ ...form, soil_type: e.target.value })}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 text-sm bg-white"
-                  >
-                    <option value="loamy">Loamy</option>
-                    <option value="black">Black Cotton</option>
-                    <option value="red">Red Soil</option>
-                    <option value="clay">Clay</option>
-                    <option value="sandy">Sandy</option>
-                    <option value="alluvial">Alluvial</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Soil pH (if known)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={form.soil_ph}
-                    onChange={(e) => setForm({ ...form, soil_ph: Number(e.target.value) })}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm"
-                  />
-                </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">{copy.soilType}</label>
+                <select
+                  value={form.soil_type}
+                  onChange={(e) => setForm({ ...form, soil_type: e.target.value })}
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 text-sm bg-white"
+                >
+                  {(['loamy', 'clay', 'black', 'red', 'sandy', 'alluvial'] as const).map((k) => (
+                    <option key={k} value={k}>{copy.soils[k]}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">{copy.soilPh}</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={form.soil_ph}
+                  onChange={(e) => setForm({ ...form, soil_ph: Number(e.target.value) })}
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm"
+                />
               </div>
             </div>
           )}
 
           {step === 4 && (
             <div className="space-y-4">
-              <h1 className="text-xl font-bold">4. Water & Current Crops</h1>
+              <h1 className="text-xl font-bold">{copy.s4Title}</h1>
               <div>
-                <label className="block text-sm font-medium mb-1">Water Availability</label>
+                <label className="block text-sm font-medium mb-1">{copy.waterAvail}</label>
                 <select
                   value={form.water_availability}
                   onChange={(e) => setForm({ ...form, water_availability: e.target.value })}
                   className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 text-sm bg-white"
                 >
-                  <option value="abundant">Abundant (Canal / Borewell)</option>
-                  <option value="moderate">Moderate</option>
-                  <option value="limited">Limited</option>
-                  <option value="rainfed">Rainfed Only</option>
+                  {(['abundant', 'moderate', 'limited'] as const).map((k) => (
+                    <option key={k} value={k}>{copy.waters[k]}</option>
+                  ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Current Crops (comma separated)</label>
+                <label className="block text-sm font-medium mb-1">{copy.currentCrops}</label>
                 <input
                   value={form.current_crops}
                   onChange={(e) => setForm({ ...form, current_crops: e.target.value })}
-                  placeholder="Paddy (Rice), Cotton"
                   className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Sowing Date</label>
+                <label className="block text-sm font-medium mb-1">{copy.sowingDate}</label>
                 <input
                   type="date"
                   value={form.sowing_date}
@@ -289,12 +484,13 @@ export function FarmerOnboarding() {
 
           {step === 5 && (
             <div className="space-y-4">
-              <h1 className="text-xl font-bold">5. Review & Launch Dashboard</h1>
-              <div className="rounded-2xl bg-[#F7F8F3] p-4 space-y-2 text-sm">
-                <p><span className="text-[#64748B]">Farmer:</span> <strong>{form.name}</strong></p>
-                <p><span className="text-[#64748B]">Location:</span> <strong>{form.village ? `${form.village}, ` : ''}{form.district}, {form.state}</strong></p>
-                <p><span className="text-[#64748B]">Land & Soil:</span> <strong>{form.land_area} acres · {form.soil_type} (pH {form.soil_ph})</strong></p>
-                <p><span className="text-[#64748B]">Crops:</span> <strong>{form.current_crops}</strong></p>
+              <h1 className="text-xl font-bold">{copy.s5Title}</h1>
+              <div className="rounded-2xl bg-[#F7F8F3] p-4 text-sm space-y-1.5">
+                <p><span className="font-semibold">{copy.s5Name}:</span> {form.name}</p>
+                <p><span className="font-semibold">{copy.s5Mobile}:</span> {form.mobile}</p>
+                <p><span className="font-semibold">{copy.s5Loc}:</span> {form.district || '-'}, {form.state || '-'}</p>
+                <p><span className="font-semibold">{copy.s5Soil}:</span> {copy.soils[form.soil_type as keyof typeof copy.soils] || form.soil_type} ({form.land_area} {copy.acres})</p>
+                <p><span className="font-semibold">{copy.s5Crops}:</span> {form.current_crops}</p>
               </div>
             </div>
           )}
@@ -303,30 +499,32 @@ export function FarmerOnboarding() {
             {step > 1 ? (
               <button
                 type="button"
-                onClick={() => setStep((s) => s - 1)}
+                onClick={() => setStep(step - 1)}
                 className="min-h-[44px] px-5 rounded-xl border border-slate-300 text-sm font-semibold"
               >
-                Back
+                {copy.back}
               </button>
-            ) : <div />}
+            ) : (
+              <div />
+            )}
 
             {step < 5 ? (
               <button
                 type="button"
-                onClick={() => setStep((s) => s + 1)}
+                onClick={handleNext}
                 className="min-h-[44px] px-6 rounded-xl bg-[#176B45] text-white text-sm font-semibold"
               >
-                Continue
+                {copy.continue}
               </button>
             ) : (
               <button
                 type="button"
                 disabled={saving}
                 onClick={handleFinish}
-                className="min-h-[44px] inline-flex items-center gap-2 px-6 rounded-xl bg-[#2E8B57] text-white text-sm font-semibold"
+                className="min-h-[44px] px-6 rounded-xl bg-[#176B45] text-white text-sm font-semibold inline-flex items-center gap-2"
               >
-                <Check className="h-4 w-4" />
-                <span>{saving ? 'Saving...' : 'Complete Setup'}</span>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                <span>{copy.complete}</span>
               </button>
             )}
           </div>
