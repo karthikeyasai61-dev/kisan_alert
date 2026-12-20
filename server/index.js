@@ -958,6 +958,16 @@ app.patch('/api/notifications/:id/read', authMiddleware, async (req, res) => {
   res.json({ message: 'Notification marked as read' });
 });
 
+app.delete('/api/notifications/:id', authMiddleware, async (req, res) => {
+  const ref = db.collection('notifications').doc(req.params.id);
+  const snap = await ref.get();
+  if (!snap.exists || snap.data().user_id !== req.user.id) {
+    return res.status(404).json({ detail: 'Notification not found' });
+  }
+  await ref.delete();
+  res.json({ message: 'Notification removed' });
+});
+
 app.post('/api/alerts/generate-contextual', requireRole('farmer', 'admin'), async (req, res) => {
   const lang = getReqLang(req);
   const profSnap = await db.collection('farmer_profiles').doc(req.user.id).get();

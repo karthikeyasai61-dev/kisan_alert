@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, BellRing, Calculator, MapPin, Search, TrendingUp } from 'lucide-react';
+import { Bell, BellRing, Calculator, MapPin, Search, Trash2, TrendingUp } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useTranslation } from 'react-i18next';
 import { DashboardShell } from '../components/DashboardShell';
@@ -62,6 +62,11 @@ export function NotificationsPage() {
       await apiFetch(`/notifications/${notif.id}/read`, { method: 'PATCH' });
       setItems((prev) => prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n)));
     }
+  };
+
+  const removeNotification = async (id: string) => {
+    await apiFetch(`/notifications/${id}`, { method: 'DELETE' });
+    setItems((prev) => prev.filter((n) => n.id !== id));
   };
 
   const requestPush = async () => {
@@ -165,7 +170,17 @@ export function NotificationsPage() {
                       {!n.is_read && <span className="h-2 w-2 rounded-full bg-[#DC2626]" />}
                       {n.is_read ? t('common.read') : t('common.unread')}
                     </span>
-                    <SpeakButton text={`${title}. ${message}`} />
+                    <div className="flex items-center gap-2">
+                      <SpeakButton text={`${title}. ${message}`} />
+                      <button
+                        type="button"
+                        onClick={() => removeNotification(n.id)}
+                        aria-label="Remove notification"
+                        className="p-1.5 rounded-xl border border-red-200 text-[#DC2626] hover:bg-red-50 ka-transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
