@@ -1,0 +1,17 @@
+# Kisan Alert — 3-Minute Demo Video Transcript & Code Mapping
+
+**Team:** The Debuggers (`HWA26-S5SB`) · **Live App:** https://kisanalert100.vercel.app  
+**Repo (Tagged `phase2-final`):** https://github.com/karthikeyasai61-dev/kisan_alert
+
+---
+
+## Timestamped Video Transcript Linked to Features & Code
+
+| Time | Req | Feature Shown | Spoken Transcript | Linked Code File & Symbol |
+| :--- | :--- | :--- | :--- | :--- |
+| **0:00 – 0:25** | **R5** | Multilingual UI (`EN`/`TE`/`HI`) + 360px Mobile | *"Good morning judges. We are Team The Debuggers presenting Kisan Alert. Switching to Telugu or Hindi updates every screen — including Login, Registration, and Onboarding — with zero hardcoded English, and fits cleanly on a 360px mobile screen."* | `src/i18n/translations.ts`, `src/pages/AuthPages.tsx`, `src/pages/FarmerOnboarding.tsx` |
+| **0:25 – 0:55** | **R1 & R5** | 5-Step Guided Spotlight Tour + 4-Digit ID + Alerts + TTS | *"On first login, a replayable 5-step spotlight tour highlights Weather, Active Crops, AI Tools, Alerts, and Voice AI. Farmers get a 4-digit Unique ID linked to Cloud Firestore and our Sarvam calling agent. In Notifications, 30-day alerts track weather, irrigation, and pest risk, and clicking Listen reads any alert aloud in Telugu or Hindi."* | `src/components/GuidedTour.tsx`, `src/pages/FarmerDashboard.tsx`, `src/components/SpeakButton.tsx`, `server/index.js` (`/api/notifications`) |
+| **0:55 – 1:35** | **R2** | Crop Health: Disease Detection + Degree-Day Pest Risk | *"Under Crop Health, farmers type any crop name and drag-and-drop a leaf photo. Gemini Vision and our ICAR knowledge base return confidence, symptoms, organic and chemical pesticides, and official sources — and ask for another photo if blurry. Below, Pest Risk uses documented degree-day weather rules for Brown Planthopper, Stem Borer, and Pink Bollworm."* | `src/pages/FarmerAiPages.tsx` (`CropHealthPage`), `server/agriEngine.js` (`analyzeLeafBuffer`, `predictPestRisk`) |
+| **1:35 – 2:10** | **R3** | Floating Multilingual Voice Assistant (`Sarvam AI` + `Whisper`) | *"From anywhere in the app, tapping the floating Voice Assistant turns the mic on immediately. Powered by Sarvam AI and Groq Whisper, it retrieves live Mandi prices and profile-matched Government Schemes from Firestore in under 5 seconds, cites Agmarknet and PM-KISAN sources, and replies aloud in Telugu, Hindi, or English."* | `src/components/FloatingVoiceAssistant.tsx`, `server/index.js` (`/api/voice/transcribe`, `/api/voice/query`, `/api/voice/tts`), `server/agriEngine.js` (`answerVoiceQueryGrounded`) |
+| **2:10 – 2:35** | **R4** | Role-Based Access (`403`), Rate Limit (`429`) & Audit Logs | *"We enforce Farmer, Agriculture Officer, and Admin roles with bcrypt hashing and JWT. Farmers receive HTTP 403 on Officer or Admin routes, endpoints enforce HTTP 429 rate limits, secrets stay in `.env`, and critical actions appear in the Admin Audit Logs."* | `server/index.js` (`requireRole`, `rateLimiter`, `logAudit`, `/api/admin/analytics`), `src/pages/OfficerAdminPages.tsx` |
+| **2:35 – 3:00** | **NFR** | `npm test` (1,000 Farmers, Coverage, E2E) & `npm start` | *"Finally, running `npm test` verifies 1,178 alerts for 1,000 farmers in ~5 milliseconds, 100% accuracy on our 20-sample disease benchmark, 100% on 30 multilingual voice questions, 85.58% logic coverage, and a full end-to-end API test. `npm start` launches the entire stack in one command. Thank you!"* | `tests/node/kisan.test.mjs`, `scripts/start-all.mjs`, `TEST_EVIDENCE.md`, `README.md` |

@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:25,000
+Good morning judges. We are Team The Debuggers presenting Kisan Alert. Switching to Telugu or Hindi updates every screen including Login and Onboarding, and fits cleanly on a 360px mobile screen.
+
+2
+00:00:25,000 --> 00:00:55,000
+A replayable 5-step spotlight tour highlights Weather, Active Crops, AI Tools, Alerts, and Voice AI. Farmers get a 4-digit Unique ID, 30-day personalised alerts, and Read-Aloud audio in Telugu or Hindi.
+
+3
+00:00:55,000 --> 00:01:35,000
+Under Crop Health, farmers type a crop name and drag-and-drop a leaf photo for Gemini Vision + ICAR disease diagnosis, pesticide advice, and low-confidence re-upload prompts, plus degree-day pest risk for 2+ pests.
+
+4
+00:01:35,000 --> 00:02:10,000
+Our floating Voice Assistant uses Sarvam AI and Groq Whisper to answer questions in Telugu, Hindi, or English in under 5 seconds with live Mandi prices, eligible Schemes, and official source links.
+
+5
+00:02:10,000 --> 00:02:35,000
+Farmer, Officer, and Admin roles are protected with bcrypt, JWT, HTTP 403 role checks, HTTP 429 rate limiting, and Admin Audit Logs.
+
+6
+00:02:35,000 --> 00:03:00,000
+Running npm test verifies 1,000-farmer alerts in ~5ms, 100% on the 20-sample disease benchmark, 100% on 30 voice questions, 85.58% logic coverage, and full E2E integration. Thank you!
