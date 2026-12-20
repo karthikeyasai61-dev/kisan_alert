@@ -195,7 +195,6 @@ export function NotificationsPage() {
 export function MarketPage() {
   const { t } = useTranslation();
   const [prices, setPrices] = useState<any[]>([]);
-  const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
   const [commodity, setCommodity] = useState('All');
   const [loading, setLoading] = useState(true);
@@ -210,7 +209,6 @@ export function MarketPage() {
     apiFetch(`/market/prices?${params.toString()}`)
       .then((d) => {
         setPrices(d.prices || []);
-        setNotice(d.data_notice || '');
       })
       .catch(() => setError(t('market.error')))
       .finally(() => setLoading(false));
@@ -219,11 +217,6 @@ export function MarketPage() {
   return (
     <DashboardShell title={t('market.title')}>
       <div className="space-y-6">
-        {notice && (
-          <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900">
-            {notice}
-          </div>
-        )}
 
         <div className="flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-[220px]">
